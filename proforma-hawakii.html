@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Proforma - Nueva</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --azul: #1a3a6b;
+    --azul2: #2756a8;
+    --rojo: #e63946;
+    --verde: #16a34a;
+    --gris: #6b7280;
+    --borde: #d1d5db;
+    --fondo: #f0f4f8;
+  }
+
+  body { font-family: 'Inter', sans-serif; background: var(--fondo); padding: 14px; min-height: 100vh; }
+
+  /* ── PANEL CONTROL ── */
+  .panel {
+    background: var(--azul);
+    color: white;
+    border-radius: 16px;
+    padding: 18px 20px;
+    margin-bottom: 14px;
+  }
+  .panel-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+  .panel-title { font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; opacity: .7; margin-bottom: 12px; }
+  .pg { flex: 1; min-width: 140px; position: relative; }
+  .pg label { font-size: 10px; opacity: .65; display: block; margin-bottom: 4px; letter-spacing: .5px; text-transform: uppercase; }
+  .pg input, .pg select {
+    width: 100%; padding: 9px 12px;
+    border-radius: 8px; border: none;
+    background: rgba(255,255,255,.15);
+    color: white; font-family: 'Inter', sans-serif; font-size: 14px; outline: none;
+  }
+  .pg input::placeholder { color: rgba(255,255,255,.4); }
+  .pg input:focus, .pg select:focus { background: rgba(255,255,255,.25); }
+  .pg select option { color: #111; background: white; }
+
+  /* Sugerencias */
+  .sug-wrap { position: relative; }
+  .sug-list {
+    position: absolute; top: 100%; left: 0; right: 0;
+    background: white; border: 2px solid var(--azul2);
+    border-radius: 10px; z-index: 300;
+    max-height: 210px; overflow-y: auto;
+    display: none; box-shadow: 0 8px 28px rgba(0,0,0,.18);
+    margin-top: 2px;
+  }
+  .sug-list.vis { display: block; }
+  .sug-item {
+    padding: 10px 13px; cursor: pointer;
+    display: flex; justify-content: space-between;
+    font-size: 13px; color: #111;
+    border-bottom: 1px solid #f3f4f6; gap: 8px; align-items: center;
+  }
+  .sug-item:last-child { border-bottom: none; }
+  .sug-item:hover { background: #eef2ff; }
+  .sug-item.agotado { background: #fff8f8; }
+  .sug-item.agotado:hover { background: #fee2e2; }
+  .sug-cod { font-weight: 700; color: var(--azul); min-width: 70px; }
+  .sug-col { color: #555; font-size: 11px; flex: 1; }
+  .sug-prec { color: var(--verde); font-weight: 700; flex-shrink: 0; }
+
+  /* Chips de color */
+  .colores-panel {
+    background: rgba(255,255,255,.1);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-top: 10px;
+    display: none;
+  }
+  .colores-panel.vis { display: block; }
+  .colores-panel > label { font-size: 10px; opacity: .65; letter-spacing: .5px; text-transform: uppercase; display: block; margin-bottom: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .chip {
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 2px solid rgba(255,255,255,.35);
+    color: white; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all .15s;
+    background: rgba(255,255,255,.1);
+    white-space: nowrap;
+  }
+  .chip:hover { border-color: white; background: rgba(255,255,255,.2); }
+  .chip.sel { background: white; color: var(--azul); border-color: white; }
+  .chip-cant {
+    width: 52px; padding: 3px 6px;
+    border-radius: 6px; border: none;
+    background: rgba(255,255,255,.2);
+    color: white; font-family: 'Inter', sans-serif;
+    font-size: 12px; font-weight: 700; text-align: center;
+    outline: none; display: none;
+  }
+  .chip-cant.vis { display: block; }
+  .colores-hint { font-size: 10px; opacity: .5; margin-top: 8px; }
+
+  /* Precio pill */
+  .precio-pill {
+    background: var(--verde); color: white;
+    font-weight: 700; font-size: 15px;
+    padding: 9px 16px; border-radius: 8px;
+    align-self: flex-end; min-width: 90px; text-align: center;
+  }
+  .precio-pill.vacio { background: rgba(255,255,255,.2); font-size: 12px; font-weight: 400; }
+
+  .btn-add {
+    padding: 9px 20px; background: var(--rojo); color: white;
+    border: none; border-radius: 8px;
+    font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 700;
+    cursor: pointer; align-self: flex-end; white-space: nowrap;
+    transition: opacity .15s;
+  }
+  .btn-add:active { opacity: .8; }
+
+  /* Descuento */
+  .panel-desc {
+    background: white; border-radius: 14px;
+    padding: 12px 18px; margin-bottom: 14px;
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  }
+  .desc-lbl { font-size: 13px; font-weight: 700; color: var(--azul); white-space: nowrap; }
+  .desc-lbl span { color: var(--rojo); }
+  input[type=range] { flex: 1; min-width: 120px; accent-color: var(--azul); }
+  .desc-badge {
+    background: var(--azul); color: white;
+    font-weight: 700; font-size: 14px;
+    padding: 4px 14px; border-radius: 20px; min-width: 50px; text-align: center;
+  }
+  .desc-badge.cero { background: var(--borde); color: var(--gris); }
+
+  .alerta {
+    background: #fef2f2; color: var(--rojo);
+    border: 1px solid #fecaca; border-radius: 8px;
+    padding: 9px 14px; font-size: 13px; margin-bottom: 10px; display: none;
+  }
+  .alerta.vis { display: block; }
+
+  /* ── FACTURA ── */
+  .factura {
+    background: white; border: 2px solid #111;
+    max-width: 480px; margin: 0 auto 16px;
+    font-family: 'Inter', sans-serif;
+  }
+
+  .fac-header { display: grid; grid-template-columns: 1fr auto; border-bottom: 2px solid #111; }
+  .fac-empresa { padding: 10px 12px; border-right: 2px solid #111; min-width: 0; }
+  .fac-empresa h2 { font-size: 18px; font-weight: 800; color: var(--azul); letter-spacing: 2px; }
+  .fac-empresa p { font-size: 9px; color: #444; margin-top: 3px; line-height: 1.5; word-break: break-word; }
+  .fac-empresa .ruc { font-weight: 700; font-size: 10px; color: #111; margin-top: 4px; }
+
+  .fac-num { padding: 12px 16px; text-align: center; display: flex; flex-direction: column; justify-content: center; align-items: center; min-width: 155px; }
+  .fac-num .tipo { font-size: 12px; font-weight: 800; letter-spacing: 2px; border: 2px solid #111; padding: 3px 10px; margin-bottom: 5px; }
+  .fac-num .serie { font-size: 9px; color: #777; }
+  .fac-num .numero { font-size: 24px; font-weight: 800; color: var(--rojo); }
+  .fecha-box { margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; text-align: center; }
+  .fc label { font-size: 9px; font-weight: 700; display: block; color: #555; }
+  .fc span { display: block; font-size: 14px; font-weight: 700; border-bottom: 1px solid #111; padding: 1px 4px; min-width: 30px; }
+
+  .fac-datos { border-bottom: 1px solid #111; }
+  .fac-fila { display: flex; align-items: baseline; padding: 5px 10px; border-bottom: 1px solid #ddd; gap: 6px; }
+  .fac-fila:last-child { border-bottom: none; }
+  .fac-fila label { font-weight: 700; font-size: 11px; white-space: nowrap; min-width: 82px; color: #111; }
+  .fac-fila .ln { flex: 1; border-bottom: 1px solid #777; min-height: 18px; font-size: 13px; font-weight: 500; padding: 0 4px; color: #111; }
+  .fac-fila2 { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid #ddd; }
+  .fac-fila2 .sub { display: flex; align-items: baseline; padding: 5px 10px; gap: 6px; font-size: 12px; }
+  .fac-fila2 .sub:first-child { border-right: 1px solid #ddd; }
+  .fac-fila2 label { font-weight: 700; font-size: 11px; white-space: nowrap; color: #111; }
+  .fac-fila2 .ln { flex: 1; border-bottom: 1px solid #777; min-height: 18px; font-size: 13px; font-weight: 500; padding: 0 4px; color: #111; }
+
+  .fac-tabla { width: 100%; border-collapse: collapse; border-top: 2px solid #111; }
+  .fac-tabla th { background: #111; color: white; font-size: 11px; font-weight: 700; padding: 7px 8px; letter-spacing: .5px; }
+  .fac-tabla th.izq { text-align: left; }
+  .fac-tabla th.cen { text-align: center; }
+  .fac-tabla th.der { text-align: right; }
+  .fac-tabla td { font-size: 12px; padding: 5px 8px; border-bottom: 1px solid #e5e7eb; vertical-align: middle; }
+  .fac-tabla td.cant { text-align: center; font-weight: 700; border-right: 1px solid #ddd; width: 50px; }
+  .fac-tabla td.desc { border-right: 1px solid #ddd; }
+  .fac-tabla td.col { border-right: 1px solid #ddd; font-size: 11px; color: #555; width: 90px; }
+  .fac-tabla td.pu { text-align: right; border-right: 1px solid #ddd; color: #444; width: 80px; }
+  .fac-tabla td.vt { text-align: right; font-weight: 700; width: 80px; }
+  .fila-vacia td { color: transparent; height: 22px; user-select: none; }
+
+  .fac-pie { border-top: 2px solid #111; display: grid; grid-template-columns: 1fr auto; }
+  .fac-son { padding: 10px 12px; border-right: 2px solid #111; }
+  .fac-son label { font-weight: 700; font-size: 11px; display: block; margin-bottom: 6px; color: #555; letter-spacing: .5px; text-transform: uppercase; }
+  .anotacion-lines { display: flex; flex-direction: column; gap: 8px; }
+  .anotacion-line { border-bottom: 1px solid #aaa; min-height: 20px; }
+  .fac-tots { min-width: 175px; }
+  .tf { display: flex; justify-content: space-between; padding: 5px 10px; border-bottom: 1px solid #ddd; gap: 10px; }
+  .tf label { font-weight: 700; color: #777; font-size: 10px; }
+  .tf span { font-weight: 600; font-size: 12px; }
+  .tf.desc-f { color: var(--rojo); }
+  .tf.desc-f label { color: var(--rojo); }
+  .tf.big { background: #111; color: white; }
+  .tf.big label { color: #bbb; font-size: 10px; }
+  .tf.big span { font-size: 16px; font-weight: 800; color: white; }
+
+  .fac-firmas { border-top: 2px solid #111; display: grid; grid-template-columns: 1fr 1fr; font-size: 11px; }
+  .firma-b { padding: 26px 12px 10px; text-align: center; border-right: 1px solid #ddd; }
+  .firma-b:last-child { border-right: none; }
+  .firma-ln { border-top: 1px solid #111; padding-top: 4px; font-weight: 700; font-size: 10px; letter-spacing: .5px; margin-top: 22px; }
+  .fac-foot { border-top: 1px solid #ddd; padding: 5px 10px; font-size: 9px; color: #888; text-align: center; line-height: 1.5; }
+
+  /* Acciones */
+  .acciones { max-width: 480px; margin: 0 auto; display: flex; gap: 10px; }
+  .btn-imp { flex: 1; padding: 13px; background: var(--azul); color: white; border: none; border-radius: 10px; font-family: 'Inter', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .btn-lim { padding: 13px 18px; background: white; color: var(--rojo); border: 2px solid var(--rojo); border-radius: 10px; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; }
+
+  @media print {
+    body { background: white; padding: 0; }
+    .panel, .panel-desc, .alerta, .acciones, .no-print { display: none !important; }
+    .factura { border: 2px solid #111; max-width: 100%; margin: 0; }
+  }
+
+  /* ── LOGIN ── */
+  #pantallaLogin {
+    position: fixed; inset: 0; background: var(--azul);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 1000; padding: 20px;
+  }
+  .login-box {
+    background: white; border-radius: 16px; padding: 32px 28px;
+    max-width: 340px; width: 100%; text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,.3);
+  }
+  .login-box h1 { color: var(--azul); font-size: 24px; font-weight: 800; letter-spacing: 1px; margin-bottom: 4px; }
+  .login-box p { color: var(--gris); font-size: 13px; margin-bottom: 22px; }
+  .login-field { text-align: left; margin-bottom: 14px; }
+  .login-field label { font-size: 11px; font-weight: 700; color: var(--azul); text-transform: uppercase; letter-spacing: .5px; display: block; margin-bottom: 5px; }
+  .login-field input {
+    width: 100%; padding: 11px 13px; border-radius: 8px;
+    border: 2px solid var(--borde); font-family: 'Inter', sans-serif;
+    font-size: 14px; outline: none;
+  }
+  .login-field input:focus { border-color: var(--azul2); }
+  .login-btn {
+    width: 100%; padding: 12px; background: var(--azul); color: white;
+    border: none; border-radius: 8px; font-family: 'Inter', sans-serif;
+    font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 6px;
+  }
+  .login-btn:active { opacity: .85; }
+  .login-error {
+    background: #fef2f2; color: var(--rojo); border: 1px solid #fecaca;
+    border-radius: 8px; padding: 8px 12px; font-size: 12px; margin-bottom: 14px; display: none;
+  }
+  .login-error.vis { display: block; }
+  .login-loading { font-size: 12px; color: var(--gris); margin-top: 10px; display: none; }
+  .login-loading.vis { display: block; }
+
+  /* ── BARRA SUPERIOR (usuario logueado) ── */
+  .topbar {
+    max-width: 480px; margin: 0 auto 10px; display: flex;
+    align-items: center; justify-content: space-between;
+    background: white; border-radius: 10px; padding: 10px 14px;
+    font-size: 12px; color: var(--gris);
+  }
+  .topbar b { color: var(--azul); }
+  .topbar-btns { display: flex; gap: 8px; }
+  .topbar-btn {
+    background: var(--fondo); border: 1px solid var(--borde); color: var(--azul);
+    padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600;
+    cursor: pointer; font-family: 'Inter', sans-serif;
+  }
+  .topbar-btn.salir { color: var(--rojo); }
+
+  /* ── PANEL ADMIN ── */
+  #pantallaAdmin {
+    position: fixed; inset: 0; background: var(--fondo);
+    z-index: 900; overflow-y: auto; padding: 14px; display: none;
+  }
+  #pantallaAdmin.vis { display: block; }
+  .admin-header {
+    max-width: 900px; margin: 0 auto 14px; background: var(--azul); color: white;
+    border-radius: 14px; padding: 16px 20px; display: flex;
+    justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+  }
+  .admin-header h2 { font-size: 17px; font-weight: 800; }
+  .admin-cards { max-width: 900px; margin: 0 auto 14px; display: grid; grid-template-columns: repeat(auto-fit,minmax(140px,1fr)); gap: 10px; }
+  .admin-card { background: white; border-radius: 12px; padding: 14px; text-align: center; }
+  .admin-card .num { font-size: 22px; font-weight: 800; color: var(--azul); }
+  .admin-card .lbl { font-size: 11px; color: var(--gris); text-transform: uppercase; letter-spacing: .5px; margin-top: 2px; }
+  .admin-lista { max-width: 900px; margin: 0 auto; background: white; border-radius: 14px; overflow: hidden; }
+  .admin-fila {
+    padding: 12px 16px; border-bottom: 1px solid #eee; display: flex;
+    justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    cursor: pointer;
+  }
+  .admin-fila:hover { background: #f9fafb; }
+  .admin-fila:last-child { border-bottom: none; }
+  .admin-fila-info { flex: 1; min-width: 180px; }
+  .admin-fila-info .cli { font-weight: 700; color: #111; font-size: 13px; }
+  .admin-fila-info .meta { font-size: 11px; color: var(--gris); margin-top: 2px; }
+  .admin-fila-monto { text-align: right; }
+  .admin-fila-monto .tot { font-weight: 800; color: var(--azul); font-size: 15px; }
+  .estado-badge { font-size: 10px; font-weight: 700; padding: 3px 9px; border-radius: 12px; text-transform: uppercase; display: inline-block; margin-top: 3px; }
+  .estado-pagado { background: #dcfce7; color: var(--verde); }
+  .estado-parcial { background: #fef9c3; color: #a16207; }
+  .estado-credito { background: #fee2e2; color: var(--rojo); }
+  .estado-pendiente { background: #f3f4f6; color: var(--gris); }
+
+  /* ── MODAL DETALLE PROFORMA (admin) ── */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 950;
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-bg.vis { display: flex; }
+  .modal-box { background: white; border-radius: 14px; padding: 0; max-width: 480px; width: 100%; max-height: 90vh; overflow-y: auto; }
+  .modal-box h3 { color: var(--azul); font-size: 17px; margin-bottom: 12px; }
+
+  /* Mini factura dentro del modal */
+  .mini-fac { border: 2px solid #111; font-family: 'Inter', sans-serif; }
+  .mini-fac-header { display: flex; justify-content: space-between; border-bottom: 2px solid #111; padding: 10px 14px; gap: 10px; }
+  .mini-fac-header h2 { font-size: 17px; font-weight: 800; color: var(--azul); letter-spacing: 1px; }
+  .mini-fac-header p { font-size: 9px; color: #444; line-height: 1.5; margin-top: 2px; }
+  .mini-fac-tipo { text-align: center; }
+  .mini-fac-tipo .tipo { font-size: 11px; font-weight: 800; border: 2px solid #111; padding: 2px 8px; display: inline-block; }
+  .mini-fac-tipo .num { font-size: 20px; font-weight: 800; color: var(--rojo); margin-top: 3px; }
+  .mini-fac-tipo .fecha { font-size: 10px; color: #777; margin-top: 2px; }
+  .mini-fac-datos { border-bottom: 1px solid #111; padding: 8px 14px; font-size: 12px; }
+  .mini-fac-datos div { margin-bottom: 3px; }
+  .mini-fac-datos b { color: #111; }
+  .mini-fac table { width: 100%; border-collapse: collapse; }
+  .mini-fac th { background: #111; color: white; font-size: 10px; padding: 6px; text-align: left; }
+  .mini-fac th:last-child, .mini-fac td:last-child { text-align: right; }
+  .mini-fac td { font-size: 11px; padding: 5px 6px; border-bottom: 1px solid #eee; vertical-align: top; }
+  .mini-fac-totales { padding: 8px 14px; border-top: 2px solid #111; }
+  .mini-fac-totales .tf { display: flex; justify-content: space-between; font-size: 12px; padding: 3px 0; }
+  .mini-fac-totales .tf.big { font-weight: 800; font-size: 15px; color: var(--azul); border-top: 1px solid #ddd; padding-top: 6px; margin-top: 4px; }
+  .mini-fac-pago { padding: 10px 14px; background: var(--fondo); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+  .mini-fac-pago .item b { display: block; font-size: 14px; }
+  .modal-edit-section { padding: 16px 20px; }
+  .modal-box .campo { margin-bottom: 10px; font-size: 13px; }
+  .modal-box .campo label { font-weight: 700; color: var(--gris); font-size: 11px; text-transform: uppercase; display: block; margin-bottom: 2px; }
+  .modal-box textarea {
+    width: 100%; border: 2px solid var(--borde); border-radius: 8px;
+    padding: 8px 10px; font-family: 'Inter', sans-serif; font-size: 13px;
+    min-height: 70px; resize: vertical; outline: none;
+  }
+  .modal-box textarea:focus { border-color: var(--azul2); }
+  .modal-box select, .modal-box input[type=number] {
+    width: 100%; border: 2px solid var(--borde); border-radius: 8px;
+    padding: 8px 10px; font-family: 'Inter', sans-serif; font-size: 13px; outline: none;
+  }
+  .modal-botones { display: flex; gap: 8px; margin-top: 16px; }
+  .modal-botones button {
+    flex: 1; padding: 11px; border-radius: 8px; border: none;
+    font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .btn-guardar-nota { background: var(--azul); color: white; }
+  .btn-cerrar-modal { background: var(--fondo); color: var(--gris); }
+  .btn-eliminar { background: #fef2f2; color: var(--rojo); border: 2px solid #fecaca !important; }
+  .btn-editar-completa { background: white; color: var(--azul); border: 2px solid var(--azul) !important; }
+
+  /* Notas de la proforma actual */
+  .panel-notas {
+    background: white; border-radius: 14px; padding: 12px 18px; margin-bottom: 14px;
+  }
+  .panel-notas label { font-size: 11px; font-weight: 700; color: var(--azul); text-transform: uppercase; letter-spacing: .5px; display: block; margin-bottom: 6px; }
+  .panel-notas textarea {
+    width: 100%; border: 2px solid var(--borde); border-radius: 8px;
+    padding: 9px 12px; font-family: 'Inter', sans-serif; font-size: 13px;
+    min-height: 50px; resize: vertical; outline: none;
+  }
+  .panel-notas textarea:focus { border-color: var(--azul2); }
+  .panel-notas .fila-pago { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  .panel-notas .fila-pago > div { flex: 1; min-width: 140px; }
+  .panel-notas .fila-pago label { margin-bottom: 4px; }
+  .panel-notas .fila-pago input, .panel-notas .fila-pago select {
+    width: 100%; padding: 8px 10px; border-radius: 8px; border: 2px solid var(--borde);
+    font-family: 'Inter', sans-serif; font-size: 13px; outline: none;
+  }
+</style>
+</head>
+<body>
+
+<!-- ══ LOGIN ══ -->
+<div id="pantallaLogin">
+  <div class="login-box">
+    <h1>HAWAKI</h1>
+    <p>Sistema de Proformas</p>
+    <div class="login-error" id="loginError">Usuario o contraseña incorrectos.</div>
+    <div class="login-field">
+      <label>Usuario</label>
+      <input type="text" id="loginUsuario" placeholder="admin" autocomplete="off" onkeydown="if(event.key==='Enter')document.getElementById('loginPass').focus()">
+    </div>
+    <div class="login-field">
+      <label>Contraseña</label>
+      <input type="password" id="loginPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')hacerLogin()">
+    </div>
+    <button class="login-btn" onclick="hacerLogin()">Ingresar</button>
+    <div class="login-loading" id="loginLoading">Cargando productos...</div>
+  </div>
+</div>
+
+<!-- ══ PANEL ADMIN ══ -->
+<div id="pantallaAdmin">
+  <div class="admin-header">
+    <h2>📊 Panel de Administrador</h2>
+    <button class="topbar-btn" onclick="cerrarAdmin()" style="background:white">← Volver a Proforma</button>
+  </div>
+  <div class="admin-cards" id="adminCards"></div>
+  <div class="admin-lista" id="adminLista"></div>
+</div>
+
+<!-- ══ MODAL DETALLE ══ -->
+<div class="modal-bg" id="modalDetalle">
+  <div class="modal-box">
+    <div class="mini-fac" id="miniFactura"></div>
+
+    <div class="modal-edit-section">
+      <div class="campo">
+        <label>Estado de pago</label>
+        <select id="modalEstado">
+          <option value="pagado">Pagado completo</option>
+          <option value="parcial">Pago parcial</option>
+          <option value="credito">A crédito</option>
+          <option value="pendiente">Pendiente</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label>Monto pagado ($)</label>
+        <input type="number" id="modalPagado" step="0.01" min="0">
+      </div>
+      <div class="campo">
+        <label>Notas (ej: "Pedro compra $500, paga $250 y debe el resto")</label>
+        <textarea id="modalNotas" placeholder="Escribe aquí los detalles..."></textarea>
+      </div>
+      <div class="modal-botones">
+        <button class="btn-cerrar-modal" onclick="cerrarModal()">Cerrar</button>
+        <button class="btn-guardar-nota" onclick="guardarNota()">Guardar</button>
+      </div>
+      <div class="modal-botones" style="margin-top:8px">
+        <button class="btn-editar-completa" onclick="editarProformaCompleta()">✏️ Editar productos</button>
+        <button class="btn-eliminar" onclick="eliminarProforma()">🗑️ Eliminar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══ APP PRINCIPAL ══ -->
+<div id="appPrincipal" style="display:none">
+
+<div class="topbar no-print">
+  <div>👤 <b id="nombreUsuario">—</b> · <span id="rolUsuario">—</span></div>
+  <div class="topbar-btns">
+    <button class="topbar-btn" id="btnAdmin" onclick="abrirAdmin()" style="display:none">📊 Admin</button>
+    <button class="topbar-btn salir" onclick="cerrarSesion()">Salir</button>
+  </div>
+</div>
+
+<!-- ══ PANEL ══ -->
+<div class="panel no-print">
+  <div class="panel-title">🧾 Nueva Proforma · Datos del cliente</div>
+  <div class="panel-row">
+    <div class="pg" style="flex:2;min-width:200px">
+      <label>Cliente</label>
+      <input type="text" id="iCliente" placeholder="Nombre..." oninput="sync()">
+    </div>
+    <div class="pg" style="flex:2">
+      <label>Dirección</label>
+      <input type="text" id="iDir" placeholder="Dirección..." oninput="sync()">
+    </div>
+    <div class="pg" style="max-width:130px">
+      <label>Teléfono</label>
+      <input type="text" id="iTel" placeholder="09..." oninput="sync()">
+    </div>
+    <div class="pg" style="max-width:150px">
+      <label>RUC / C.I.</label>
+      <input type="text" id="iRuc" placeholder="..." oninput="sync()">
+    </div>
+  </div>
+
+  <div style="border-top:1px solid rgba(255,255,255,.2);margin:14px 0 10px"></div>
+  <div class="panel-title">👟 Agregar producto</div>
+
+  <div class="panel-row">
+    <!-- Buscador -->
+    <div class="pg sug-wrap" style="flex:2;min-width:190px">
+      <label>Código</label>
+      <input type="text" id="iCod" placeholder="Ej: 1021, 916M, 1003..." oninput="buscar()" onkeydown="enterKey(event)" autocomplete="off">
+      <div class="sug-list" id="sugList"></div>
+    </div>
+    <div class="pg" style="max-width:80px">
+      <label>Cant.</label>
+      <input type="number" id="iCant" value="1" min="0.5" step="0.5">
+    </div>
+    <div class="precio-pill vacio" id="pillPrecio">— precio —</div>
+    <button class="btn-add" onclick="agregar()">+ Agregar</button>
+  </div>
+
+  <!-- Selector de colores -->
+  <div class="colores-panel" id="coloresPanel">
+    <label>🎨 Elige colores y cantidades — puedes seleccionar varios</label>
+    <div class="chips" id="chipsWrap"></div>
+    <div class="colores-hint">Toca un color para seleccionarlo y ajusta la cantidad debajo</div>
+  </div>
+</div>
+
+<!-- Descuento -->
+<div class="panel-desc no-print">
+  <span class="desc-lbl">Descuento: <span id="descPct">0%</span></span>
+  <input type="range" id="sliderDesc" min="0" max="17" step="1" value="0" oninput="cambiarDesc(this.value)">
+  <span class="desc-badge cero" id="descBadge">0%</span>
+</div>
+
+<div class="alerta" id="alerta">⚠️ Selecciona un código válido de la lista.</div>
+
+<!-- Notas y estado de pago -->
+<div class="panel-notas no-print">
+  <label>📝 Notas de la venta (ej: "Pedro compra $500, paga $250, debe el resto")</label>
+  <textarea id="iNotas" placeholder="Escribe aquí cualquier detalle de la venta..."></textarea>
+  <div class="fila-pago">
+    <div>
+      <label style="font-size:11px;font-weight:700;color:var(--azul);text-transform:uppercase;display:block;margin-bottom:4px">Estado de pago</label>
+      <select id="iEstadoPago">
+        <option value="pagado">Pagado completo</option>
+        <option value="parcial">Pago parcial</option>
+        <option value="credito">A crédito</option>
+        <option value="pendiente" selected>Pendiente</option>
+      </select>
+    </div>
+    <div>
+      <label style="font-size:11px;font-weight:700;color:var(--azul);text-transform:uppercase;display:block;margin-bottom:4px">Monto pagado ($)</label>
+      <input type="number" id="iMontoPagado" step="0.01" min="0" placeholder="0.00">
+    </div>
+  </div>
+</div>
+
+<!-- ══ FACTURA ══ -->
+<div class="factura">
+  <!-- Header -->
+  <div class="fac-header">
+    <div class="fac-empresa">
+      <h2>HAWAKI</h2>
+      <p>CARLOS ALBERTO BARAHONA IZA<br>
+         <strong>Venta de Calzado</strong><br>
+         Eloy Alfaro #319 y General Franco Local 5<br>
+         Cel.: 0997750806 · Guayaquil – Ecuador</p>
+      <p class="ruc">R.U.C.: 0919343814001</p>
+    </div>
+    <div class="fac-num">
+      <div class="tipo">PROFORMA</div>
+      <div class="serie">Serie 001-001</div>
+      <div class="numero" id="facNumero">. . .</div>
+      <div class="fecha-box">
+        <div class="fc"><label>DÍA</label><span id="fDia"></span></div>
+        <div class="fc"><label>MES</label><span id="fMes"></span></div>
+        <div class="fc"><label>AÑO</label><span id="fAno"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Datos cliente -->
+  <div class="fac-datos">
+    <div class="fac-fila"><label>Sr.(es)</label><div class="ln" id="vCliente"></div></div>
+    <div class="fac-fila"><label>Dirección</label><div class="ln" id="vDir"></div></div>
+    <div class="fac-fila2">
+      <div class="sub"><label>RUC / C.I.</label><div class="ln" id="vRuc"></div></div>
+      <div class="sub"><label>Telf.</label><div class="ln" id="vTel"></div></div>
+    </div>
+  </div>
+
+  <!-- Tabla -->
+  <table class="fac-tabla">
+    <thead>
+      <tr>
+        <th class="cen">CANT.</th>
+        <th class="izq">DESCRIPCIÓN</th>
+        <th class="izq">COLOR</th>
+        <th class="der">P. UNIT.</th>
+        <th class="der">V. TOTAL</th>
+      </tr>
+    </thead>
+    <tbody id="tablaBody"></tbody>
+  </table>
+
+  <!-- Pie -->
+  <div class="fac-pie">
+    <div class="fac-son">
+      <label>Anotaciones</label>
+      <div class="anotacion-lines">
+        <div class="anotacion-line"></div>
+        <div class="anotacion-line"></div>
+        <div class="anotacion-line"></div>
+      </div>
+    </div>
+    <div class="fac-tots">
+      <div class="tf"><label>SUBTOTAL</label><span id="tSub">$0.00</span></div>
+      <div class="tf desc-f" id="tDescFila" style="display:none">
+        <label id="tDescLbl">DESCUENTO 0%</label>
+        <span id="tDesc">-$0.00</span>
+      </div>
+      <div class="tf big"><label>VALOR TOTAL</label><span id="tTotal">$0.00</span></div>
+    </div>
+  </div>
+
+  <!-- Firmas -->
+  <div class="fac-firmas" style="grid-template-columns:1fr">
+    <div class="firma-b" style="border-right:none"><div class="firma-ln">FIRMA AUTORIZADA</div></div>
+  </div>
+  <div class="fac-foot">ORIGINAL: ADQUIRIENTE · COPIA: EMISOR &nbsp;|&nbsp; "CONTRIBUYENTE NEGOCIO POPULAR – RÉGIMEN RIMPE"</div>
+</div>
+
+<!-- Acciones -->
+<div class="acciones no-print">
+  <button class="btn-imp" id="btnFinalizar" onclick="finalizarProforma()">☁️ Guardar e Imprimir</button>
+  <button class="btn-lim" onclick="limpiar()">🗑️ Limpiar</button>
+</div>
+
+</div> <!-- cierre appPrincipal -->
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// ══════════════════════════════════════════
+// CONEXIÓN A SUPABASE
+// ══════════════════════════════════════════
+const SUPABASE_URL = 'https://vbezdulxpmwrhppomlru.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_zn6wISj77fRy-ITq5Ym7CQ_uwM8musw';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let DB = [];               // productos (se llenan desde Supabase)
+let usuarioActual = null;  // usuario logueado
+
+// ══════════════════════════════════════════
+// LOGIN
+// ══════════════════════════════════════════
+async function hacerLogin() {
+  const usuario = document.getElementById('loginUsuario').value.trim();
+  const pass = document.getElementById('loginPass').value;
+  const errBox = document.getElementById('loginError');
+  errBox.classList.remove('vis');
+
+  if (!usuario || !pass) {
+    errBox.textContent = 'Escribe tu usuario y contraseña.';
+    errBox.classList.add('vis');
+    return;
+  }
+
+  document.getElementById('loginLoading').classList.add('vis');
+
+  const { data, error } = await sb
+    .from('usuarios')
+    .select('*')
+    .eq('usuario', usuario)
+    .eq('contrasena', pass)
+    .eq('activo', true)
+    .maybeSingle();
+
+  document.getElementById('loginLoading').classList.remove('vis');
+
+  if (error || !data) {
+    errBox.textContent = 'Usuario o contraseña incorrectos.';
+    errBox.classList.add('vis');
+    return;
+  }
+
+  usuarioActual = data;
+  sessionStorage.setItem('hawaki_usuario', JSON.stringify(data));
+  await iniciarApp();
+}
+
+async function iniciarApp() {
+  document.getElementById('pantallaLogin').style.display = 'none';
+  document.getElementById('appPrincipal').style.display = 'block';
+  document.getElementById('nombreUsuario').textContent = usuarioActual.nombre;
+  document.getElementById('rolUsuario').textContent = usuarioActual.rol.toUpperCase();
+  if (usuarioActual.rol === 'admin') {
+    document.getElementById('btnAdmin').style.display = 'inline-block';
+  }
+  await cargarProductos();
+  document.getElementById('facNumero').textContent = '(se asigna al guardar)';
+  document.getElementById('facNumero').style.fontSize = '11px';
+}
+
+function cerrarSesion() {
+  sessionStorage.removeItem('hawaki_usuario');
+  location.reload();
+}
+
+// ══════════════════════════════════════════
+// CARGAR PRODUCTOS DESDE SUPABASE
+// ══════════════════════════════════════════
+async function cargarProductos() {
+  const { data, error } = await sb.from('productos').select('*').order('codigo');
+  if (error) {
+    alert('Error cargando productos: ' + error.message);
+    return;
+  }
+  DB = data.map(p => ({
+    codigo: p.codigo,
+    desc: p.descripcion,
+    precio: Number(p.precio),
+    colores: p.colores,
+    agotado: p.agotado
+  }));
+}
+
+// Revisar si ya hay sesión guardada (no pedir login de nuevo si recarga la página)
+(async function checkSesion() {
+  const guardado = sessionStorage.getItem('hawaki_usuario');
+  if (guardado) {
+    usuarioActual = JSON.parse(guardado);
+    await iniciarApp();
+  }
+})();
+
+const FILAS_MIN = 12;
+let items = [];
+let descuento = 0;
+let seleccionado = null;
+let colorElegido = null;
+
+// Fecha
+(function(){
+  const h = new Date();
+  document.getElementById('fDia').textContent = String(h.getDate()).padStart(2,'0');
+  document.getElementById('fMes').textContent = String(h.getMonth()+1).padStart(2,'0');
+  document.getElementById('fAno').textContent = String(h.getFullYear()).slice(-2);
+})();
+
+function buscar() {
+  const q = document.getElementById('iCod').value.trim().toUpperCase().replace(/\s/g,'');
+  const lista = document.getElementById('sugList');
+  const pill  = document.getElementById('pillPrecio');
+  document.getElementById('alerta').classList.remove('vis');
+  seleccionado = null; colorElegido = null;
+  pill.textContent = '— precio —'; pill.className = 'precio-pill vacio';
+  ocultarColores();
+
+  if (!q) { lista.classList.remove('vis'); return; }
+
+  const res = DB.filter(p =>
+    p.codigo.toUpperCase().replace(/\s/g,'').includes(q) ||
+    p.desc.toUpperCase().replace(/\s/g,'').includes(q)
+  );
+  if (!res.length) { lista.classList.remove('vis'); return; }
+
+  lista.innerHTML = res.map(p => `
+    <div class="sug-item ${p.agotado?'agotado':''}" onclick="elegir('${p.codigo}')">
+      <span class="sug-cod">${p.codigo}</span>
+      <span class="sug-col">${p.colores.join(' · ')}</span>
+      <span class="sug-prec">${p.agotado ? `<span style="color:#e63946;font-size:10px;font-weight:700">AGOTADO</span> $${p.precio}.00` : `$${p.precio}.00`}</span>
+    </div>`).join('');
+  lista.classList.add('vis');
+
+  const exacto = DB.find(p => p.codigo.toUpperCase().replace(/\s/g,'') === q);
+  if (exacto) elegir(exacto.codigo, true);
+}
+
+function elegir(cod, sinCerrar) {
+  const p = DB.find(x => x.codigo === cod);
+  if (!p) return;
+  seleccionado = p; colorElegido = null;
+  document.getElementById('iCod').value = p.codigo;
+  document.getElementById('sugList').classList.remove('vis');
+  const pill = document.getElementById('pillPrecio');
+  pill.textContent = `$${p.precio}.00`; pill.className = 'precio-pill';
+  mostrarColores(p.colores);
+}
+
+function mostrarColores(colores) {
+  const panel = document.getElementById('coloresPanel');
+  const wrap  = document.getElementById('chipsWrap');
+  wrap.innerHTML = colores.map((c, i) => `
+    <div class="chip-wrap">
+      <div class="chip" id="chip_${i}" onclick="toggleColor(${i},'${c}')">${c}</div>
+      <input class="chip-cant" id="cant_${i}" type="number" value="1" min="0.5" step="0.5">
+    </div>
+  `).join('');
+  panel.classList.add('vis');
+}
+
+function toggleColor(idx, color) {
+  const chip = document.getElementById(`chip_${idx}`);
+  const cant = document.getElementById(`cant_${idx}`);
+  chip.classList.toggle('sel');
+  cant.classList.toggle('vis', chip.classList.contains('sel'));
+  if (chip.classList.contains('sel')) cant.focus();
+}
+
+function ocultarColores() {
+  document.getElementById('coloresPanel').classList.remove('vis');
+  document.getElementById('chipsWrap').innerHTML = '';
+}
+
+function enterKey(e) { if (e.key === 'Enter') agregar(); }
+
+function agregar() {
+  document.getElementById('alerta').classList.remove('vis');
+  if (!seleccionado) {
+    document.getElementById('alerta').classList.add('vis');
+    return;
+  }
+
+  // Recoger todos los chips seleccionados con su cantidad
+  const chipsSeleccionados = document.querySelectorAll('.chip.sel');
+  let coloresNuevos = [];
+  chipsSeleccionados.forEach(chip => {
+    const idx  = chip.id.replace('chip_','');
+    const cant = parseFloat(document.getElementById(`cant_${idx}`).value) || 1;
+    coloresNuevos.push({ nombre: chip.textContent.trim(), cant });
+  });
+
+  // Si no eligió ningún color, usar '—' con cant del input principal
+  if (coloresNuevos.length === 0) {
+    const cant = parseFloat(document.getElementById('iCant').value) || 1;
+    coloresNuevos = [{ nombre: '—', cant }];
+  }
+
+  // Buscar si ya existe el mismo código en la tabla
+  const existente = items.find(it => it.codigo === seleccionado.codigo);
+  if (existente) {
+    coloresNuevos.forEach(cn => {
+      const colorEx = existente.colores.find(c => c.nombre === cn.nombre);
+      if (colorEx) { colorEx.cant += cn.cant; }
+      else { existente.colores.push({ nombre: cn.nombre, cant: cn.cant }); }
+    });
+    existente.cantTotal = existente.colores.reduce((s,c) => s+c.cant, 0);
+    existente.total     = existente.cantTotal * existente.precio;
+  } else {
+    const cantTotal = coloresNuevos.reduce((s,c) => s+c.cant, 0);
+    items.push({
+      codigo:    seleccionado.codigo,
+      desc:      seleccionado.desc,
+      precio:    seleccionado.precio,
+      colores:   coloresNuevos,
+      cantTotal,
+      total:     cantTotal * seleccionado.precio
+    });
+  }
+
+  // reset
+  document.getElementById('iCod').value = '';
+  document.getElementById('iCant').value = '1';
+  document.getElementById('pillPrecio').textContent = '— precio —';
+  document.getElementById('pillPrecio').className = 'precio-pill vacio';
+  seleccionado = null; colorElegido = null;
+  ocultarColores();
+  render();
+  document.getElementById('iCod').focus();
+}
+
+function quitar(i) { items.splice(i,1); render(); }
+
+function quitarColor(itemIdx, colorIdx) {
+  items[itemIdx].colores.splice(colorIdx, 1);
+  if (items[itemIdx].colores.length === 0) {
+    items.splice(itemIdx, 1);
+  } else {
+    items[itemIdx].cantTotal = items[itemIdx].colores.reduce((s,c) => s+c.cant, 0);
+    items[itemIdx].total     = items[itemIdx].cantTotal * items[itemIdx].precio;
+  }
+  render();
+}
+
+function render() {
+  const tbody = document.getElementById('tablaBody');
+  let html = '';
+  items.forEach((it, i) => {
+    const cantStr = it.cantTotal % 1 === 0 ? it.cantTotal : it.cantTotal.toFixed(1);
+    // Colores con cantidad
+    const coloresStr = it.colores.map((c, ci) => {
+      const cs = c.cant % 1 === 0 ? c.cant : c.cant.toFixed(1);
+      return `<span style="display:inline-flex;align-items:center;gap:3px;margin:2px 0">
+        <b>${c.nombre}</b> x${cs}
+        <button class="no-print" onclick="quitarColor(${i},${ci})" style="background:none;border:none;color:#e63946;cursor:pointer;font-size:11px;line-height:1">✕</button>
+      </span>`;
+    }).join('<br>');
+
+    html += `<tr>
+      <td class="cant">${cantStr}</td>
+      <td class="desc">${it.desc}</td>
+      <td class="col" style="font-size:11px;line-height:1.6">${coloresStr}</td>
+      <td class="pu">$${it.precio}.00</td>
+      <td class="vt">$${it.total.toFixed(2)}
+        <button class="no-print" onclick="quitar(${i})" title="Eliminar todo" style="background:none;border:none;color:#e63946;cursor:pointer;font-size:12px;margin-left:3px">✕</button>
+      </td>
+    </tr>`;
+  });
+  const vacias = Math.max(0, FILAS_MIN - items.length);
+  for (let v=0; v<vacias; v++) {
+    html += `<tr class="fila-vacia"><td class="cant">.</td><td class="desc">.</td><td class="col">.</td><td class="pu">.</td><td class="vt">.</td></tr>`;
+  }
+  tbody.innerHTML = html;
+
+  const sub   = items.reduce((s,it) => s+it.total, 0);
+  const mDesc = sub * (descuento/100);
+  const tot   = sub - mDesc;
+  document.getElementById('tSub').textContent   = `$${sub.toFixed(2)}`;
+  document.getElementById('tTotal').textContent = `$${tot.toFixed(2)}`;
+  const fd = document.getElementById('tDescFila');
+  if (descuento > 0 && sub > 0) {
+    fd.style.display = 'flex';
+    document.getElementById('tDescLbl').textContent = `DESCUENTO ${descuento}%`;
+    document.getElementById('tDesc').textContent    = `-$${mDesc.toFixed(2)}`;
+  } else { fd.style.display = 'none'; }
+
+}
+
+function cambiarDesc(v) {
+  descuento = parseInt(v);
+  const b = document.getElementById('descBadge');
+  b.textContent = `${descuento}%`;
+  b.className = descuento > 0 ? 'desc-badge' : 'desc-badge cero';
+  document.getElementById('descPct').textContent = `${descuento}%`;
+  render();
+}
+
+function sync() {
+  document.getElementById('vCliente').textContent = document.getElementById('iCliente').value;
+  document.getElementById('vDir').textContent     = document.getElementById('iDir').value;
+  document.getElementById('vTel').textContent     = document.getElementById('iTel').value;
+  document.getElementById('vRuc').textContent     = document.getElementById('iRuc').value;
+}
+
+async function finalizarProforma() {
+  if (items.length === 0) {
+    alert('Agrega al menos un producto antes de guardar.');
+    return;
+  }
+
+  const sub   = items.reduce((s,it) => s+it.total, 0);
+  const mDesc = sub * (descuento/100);
+  const tot   = sub - mDesc;
+
+  // ── MODO EDICIÓN: actualizar una proforma existente ──
+  if (proformaEnEdicionId) {
+    const cambios = {
+      cliente_nombre: document.getElementById('iCliente').value || null,
+      cliente_direccion: document.getElementById('iDir').value || null,
+      cliente_telefono: document.getElementById('iTel').value || null,
+      cliente_ruc: document.getElementById('iRuc').value || null,
+      items: items,
+      subtotal: sub,
+      descuento_pct: descuento,
+      total: tot,
+      monto_pagado: parseFloat(document.getElementById('iMontoPagado').value) || 0,
+      estado_pago: document.getElementById('iEstadoPago').value,
+      notas: document.getElementById('iNotas').value || null
+    };
+
+    const { error } = await sb.from('proformas').update(cambios).eq('id', proformaEnEdicionId);
+    if (error) {
+      alert('Error al actualizar: ' + error.message);
+      return;
+    }
+
+    alert('Proforma actualizada correctamente.');
+    proformaEnEdicionId = null;
+    document.getElementById('btnFinalizar').textContent = '☁️ Guardar e Imprimir';
+    document.getElementById('btnFinalizar').style.background = '';
+    window.print();
+    return;
+  }
+
+  // ── MODO NORMAL: crear una proforma nueva ──
+  const { data: numeroGenerado, error: errNum } = await sb.rpc('siguiente_numero_proforma');
+  if (errNum || !numeroGenerado) {
+    alert('Error generando el número de proforma: ' + (errNum ? errNum.message : ''));
+    return;
+  }
+  document.getElementById('facNumero').style.fontSize = '';
+  document.getElementById('facNumero').textContent = numeroGenerado;
+
+  const proforma = {
+    numero: numeroGenerado,
+    cliente_nombre: document.getElementById('iCliente').value || null,
+    cliente_direccion: document.getElementById('iDir').value || null,
+    cliente_telefono: document.getElementById('iTel').value || null,
+    cliente_ruc: document.getElementById('iRuc').value || null,
+    items: items,
+    subtotal: sub,
+    descuento_pct: descuento,
+    total: tot,
+    monto_pagado: parseFloat(document.getElementById('iMontoPagado').value) || 0,
+    estado_pago: document.getElementById('iEstadoPago').value,
+    notas: document.getElementById('iNotas').value || null,
+    vendedor_id: usuarioActual.id
+  };
+
+  const { error } = await sb.from('proformas').insert(proforma);
+  if (error) {
+    alert('Error al guardar en la nube: ' + error.message + '\n\nSe imprimirá de todas formas.');
+  }
+
+  window.print();
+}
+
+function imprimir() { window.print(); }
+
+// ══════════════════════════════════════════
+// PANEL ADMIN
+// ══════════════════════════════════════════
+let proformasCache = [];
+
+async function abrirAdmin() {
+  document.getElementById('pantallaAdmin').classList.add('vis');
+  const { data, error } = await sb.from('proformas').select('*').order('creado_en', { ascending: false });
+  if (error) {
+    alert('Error cargando proformas: ' + error.message);
+    return;
+  }
+  proformasCache = data;
+  renderAdmin();
+}
+
+function cerrarAdmin() {
+  document.getElementById('pantallaAdmin').classList.remove('vis');
+}
+
+function renderAdmin() {
+  const totalVentas = proformasCache.reduce((s,p) => s + Number(p.total), 0);
+  const totalPagado = proformasCache.reduce((s,p) => s + Number(p.monto_pagado), 0);
+  const totalPendiente = totalVentas - totalPagado;
+  const cantCredito = proformasCache.filter(p => p.estado_pago === 'credito' || p.estado_pago === 'parcial').length;
+
+  document.getElementById('adminCards').innerHTML = `
+    <div class="admin-card"><div class="num">${proformasCache.length}</div><div class="lbl">Proformas</div></div>
+    <div class="admin-card"><div class="num">$${totalVentas.toFixed(2)}</div><div class="lbl">Total Vendido</div></div>
+    <div class="admin-card"><div class="num">$${totalPagado.toFixed(2)}</div><div class="lbl">Cobrado</div></div>
+    <div class="admin-card"><div class="num" style="color:var(--rojo)">$${totalPendiente.toFixed(2)}</div><div class="lbl">Por Cobrar</div></div>
+  `;
+
+  const lista = document.getElementById('adminLista');
+  if (proformasCache.length === 0) {
+    lista.innerHTML = '<div style="padding:30px;text-align:center;color:var(--gris)">Aún no hay proformas guardadas.</div>';
+    return;
+  }
+
+  lista.innerHTML = proformasCache.map((p, i) => {
+    const fecha = new Date(p.creado_en).toLocaleDateString('es-EC', { day:'2-digit', month:'2-digit', year:'numeric' });
+    const estadoTxt = { pagado:'Pagado', parcial:'Parcial', credito:'Crédito', pendiente:'Pendiente' }[p.estado_pago] || p.estado_pago;
+    return `
+      <div class="admin-fila" onclick="verDetalle('${p.id}')">
+        <div class="admin-fila-info">
+          <div class="cli">${p.cliente_nombre || 'Sin nombre'} · #${p.numero}</div>
+          <div class="meta">${fecha} · ${(p.items||[]).length} producto(s)</div>
+        </div>
+        <div class="admin-fila-monto">
+          <div class="tot">$${Number(p.total).toFixed(2)}</div>
+          <span class="estado-badge estado-${p.estado_pago}">${estadoTxt}</span>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+let proformaSeleccionadaId = null;
+let proformaEnEdicionId = null;
+
+function verDetalle(id) {
+  const p = proformasCache.find(x => x.id === id);
+  if (!p) return;
+  proformaSeleccionadaId = id;
+
+  const fecha = new Date(p.creado_en);
+  const dia = String(fecha.getDate()).padStart(2,'0');
+  const mes = String(fecha.getMonth()+1).padStart(2,'0');
+  const ano = String(fecha.getFullYear()).slice(-2);
+
+  const itemsArr = p.items || [];
+  let filasHtml = itemsArr.map(it => {
+    const coloresStr = (it.colores || []).map(c => `<b>${c.nombre}</b> x${c.cant}`).join('<br>');
+    return `<tr>
+      <td style="text-align:center;font-weight:700">${it.cantTotal}</td>
+      <td>${it.desc}</td>
+      <td style="font-size:10px;color:#555">${coloresStr || '—'}</td>
+      <td style="text-align:right">$${it.precio}.00</td>
+      <td style="text-align:right;font-weight:700">$${Number(it.total).toFixed(2)}</td>
+    </tr>`;
+  }).join('');
+
+  const debe = Number(p.total) - Number(p.monto_pagado);
+  const estadoTxt = { pagado:'Pagado', parcial:'Parcial', credito:'Crédito', pendiente:'Pendiente' }[p.estado_pago] || p.estado_pago;
+
+  document.getElementById('miniFactura').innerHTML = `
+    <div class="mini-fac-header">
+      <div>
+        <h2>HAWAKI</h2>
+        <p>CARLOS ALBERTO BARAHONA IZA<br>
+           <strong>Venta de Calzado</strong><br>
+           Eloy Alfaro #319 y General Franco Local 5<br>
+           Cel.: 0997750806 · Guayaquil – Ecuador</p>
+      </div>
+      <div class="mini-fac-tipo">
+        <div class="tipo">PROFORMA</div>
+        <div class="num">#${p.numero}</div>
+        <div class="fecha">${dia}/${mes}/${ano}</div>
+      </div>
+    </div>
+    <div class="mini-fac-datos">
+      <div><b>Sr.(es):</b> ${p.cliente_nombre || '—'}</div>
+      <div><b>Dirección:</b> ${p.cliente_direccion || '—'}</div>
+      <div><b>RUC/C.I.:</b> ${p.cliente_ruc || '—'} &nbsp;&nbsp; <b>Telf.:</b> ${p.cliente_telefono || '—'}</div>
+    </div>
+    <table>
+      <thead><tr>
+        <th>CANT.</th><th>DESCRIPCIÓN</th><th>COLOR</th><th>P.UNIT.</th><th>V.TOTAL</th>
+      </tr></thead>
+      <tbody>${filasHtml || '<tr><td colspan="5" style="text-align:center;color:#999">Sin productos</td></tr>'}</tbody>
+    </table>
+    <div class="mini-fac-totales">
+      <div class="tf"><span>SUBTOTAL</span><span>$${Number(p.subtotal).toFixed(2)}</span></div>
+      ${p.descuento_pct > 0 ? `<div class="tf" style="color:var(--rojo)"><span>DESCUENTO ${p.descuento_pct}%</span><span>-$${(p.subtotal*p.descuento_pct/100).toFixed(2)}</span></div>` : ''}
+      <div class="tf big"><span>VALOR TOTAL</span><span>$${Number(p.total).toFixed(2)}</span></div>
+    </div>
+    <div class="mini-fac-pago">
+      <div class="item"><span>Pagó</span><b>$${Number(p.monto_pagado).toFixed(2)}</b></div>
+      <div class="item"><span>Debe</span><b style="color:${debe>0?'var(--rojo)':'var(--verde)'}">$${debe.toFixed(2)}</b></div>
+      <div class="item"><span>Estado</span><b>${estadoTxt}</b></div>
+    </div>
+    ${p.notas ? `<div style="padding:10px 14px;font-size:11px;background:#fffbea;border-top:1px solid #eee"><b>Notas:</b> ${p.notas}</div>` : ''}
+  `;
+
+  document.getElementById('modalEstado').value = p.estado_pago;
+  document.getElementById('modalPagado').value = p.monto_pagado;
+  document.getElementById('modalNotas').value = p.notas || '';
+  document.getElementById('modalDetalle').classList.add('vis');
+}
+
+function cerrarModal() {
+  document.getElementById('modalDetalle').classList.remove('vis');
+  proformaSeleccionadaId = null;
+}
+
+async function guardarNota() {
+  if (!proformaSeleccionadaId) return;
+  const estado = document.getElementById('modalEstado').value;
+  const pagado = parseFloat(document.getElementById('modalPagado').value) || 0;
+  const notas = document.getElementById('modalNotas').value;
+
+  const { error } = await sb.from('proformas')
+    .update({ estado_pago: estado, monto_pagado: pagado, notas: notas })
+    .eq('id', proformaSeleccionadaId);
+
+  if (error) {
+    alert('Error al guardar: ' + error.message);
+    return;
+  }
+
+  cerrarModal();
+  await abrirAdmin();
+}
+
+async function eliminarProforma() {
+  if (!proformaSeleccionadaId) return;
+  const p = proformasCache.find(x => x.id === proformaSeleccionadaId);
+  const confirmar = confirm(`¿Eliminar la proforma #${p ? p.numero : ''} de "${p ? (p.cliente_nombre || 'Sin nombre') : ''}"?\n\nEsta acción no se puede deshacer.`);
+  if (!confirmar) return;
+
+  const { error } = await sb.from('proformas').delete().eq('id', proformaSeleccionadaId);
+
+  if (error) {
+    alert('Error al eliminar: ' + error.message);
+    return;
+  }
+
+  cerrarModal();
+  await abrirAdmin();
+}
+
+function editarProformaCompleta() {
+  if (!proformaSeleccionadaId) return;
+  const p = proformasCache.find(x => x.id === proformaSeleccionadaId);
+  if (!p) return;
+
+  const confirmar = confirm('Esto va a cargar la proforma en el formulario principal para que puedas editar los productos.\n\nAl guardar de nuevo, se actualizará esta misma proforma (no se creará una nueva). ¿Continuar?');
+  if (!confirmar) return;
+
+  // Cargar datos del cliente
+  document.getElementById('iCliente').value = p.cliente_nombre || '';
+  document.getElementById('iDir').value = p.cliente_direccion || '';
+  document.getElementById('iTel').value = p.cliente_telefono || '';
+  document.getElementById('iRuc').value = p.cliente_ruc || '';
+  document.getElementById('iNotas').value = p.notas || '';
+  document.getElementById('iMontoPagado').value = p.monto_pagado || '';
+  document.getElementById('iEstadoPago').value = p.estado_pago || 'pendiente';
+
+  // Cargar productos
+  items = JSON.parse(JSON.stringify(p.items || []));
+
+  // Cargar descuento
+  descuento = Number(p.descuento_pct) || 0;
+  document.getElementById('sliderDesc').value = descuento;
+  cambiarDesc(descuento);
+
+  // Mostrar número real (no "se asigna al guardar")
+  document.getElementById('facNumero').style.fontSize = '';
+  document.getElementById('facNumero').textContent = p.numero;
+
+  // Marcar que estamos editando esta proforma (no creando una nueva)
+  proformaEnEdicionId = p.id;
+  document.getElementById('btnFinalizar').textContent = '✏️ Guardar cambios (editando #' + p.numero + ')';
+  document.getElementById('btnFinalizar').style.background = '#d97706';
+
+  sync();
+  render();
+  cerrarModal();
+  cerrarAdmin();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function limpiar() {
+  if (!confirm('¿Limpiar toda la proforma?')) return;
+  items = []; descuento = 0;
+  proformaEnEdicionId = null;
+  document.getElementById('btnFinalizar').textContent = '☁️ Guardar e Imprimir';
+  document.getElementById('btnFinalizar').style.background = '';
+  document.getElementById('sliderDesc').value = 0;
+  cambiarDesc(0);
+  ['iCliente','iDir','iTel','iRuc','iCod','iNotas','iMontoPagado'].forEach(id => document.getElementById(id).value='');
+  document.getElementById('iEstadoPago').value = 'pendiente';
+  document.getElementById('facNumero').textContent = '(se asigna al guardar)';
+  document.getElementById('facNumero').style.fontSize = '11px';
+  sync(); render(); ocultarColores();
+}
+
+// Número a letras
+function numLetras(n) {
+  const e = Math.floor(n), c = Math.round((n-e)*100);
+  const U = ['','UN','DOS','TRES','CUATRO','CINCO','SEIS','SIETE','OCHO','NUEVE','DIEZ','ONCE','DOCE','TRECE','CATORCE','QUINCE','DIECISÉIS','DIECISIETE','DIECIOCHO','DIECINUEVE'];
+  const D = ['','','VEINTE','TREINTA','CUARENTA','CINCUENTA','SESENTA','SETENTA','OCHENTA','NOVENTA'];
+  const C = ['','CIEN','DOSCIENTOS','TRESCIENTOS','CUATROCIENTOS','QUINIENTOS','SEISCIENTOS','SETECIENTOS','OCHOCIENTOS','NOVECIENTOS'];
+  const d2 = n => n<20?U[n]:D[Math.floor(n/10)]+(n%10?' Y '+U[n%10]:'');
+  const d3 = n => n===100?'CIEN':(Math.floor(n/100)>0?C[Math.floor(n/100)]+(n%100?' ':''):'')+( n%100?d2(n%100):'');
+  let t = e>=1000 ? d3(Math.floor(e/1000))+' MIL ' : '';
+  if (e%1000>0) t += d3(e%1000);
+  return t.trim()+(c>0?` CON ${c}/100`:'')+' DÓLARES';
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.sug-wrap')) document.getElementById('sugList').classList.remove('vis');
+});
+
+render();
+</script>
+</body>
+</html>
